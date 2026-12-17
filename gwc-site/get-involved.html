@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Rick Sebastian">
+<meta name="description" content="Volunteer on a GWC field team, partner with us, or sign up for updates.">
+<meta name="theme-color" content="#0b4f6c">
+<title>Get involved | GWC</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="involved">
+<main id="main">
+<section class="page-head"><div class="wrap">
+  <h1>Get involved</h1>
+  <p>Join a field team, bring us to a community, or follow the results.</p>
+</div></section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="grid g3" style="margin-bottom:36px">
+      <div class="card"><h3 style="margin-top:0">Volunteer</h3><p class="muted" style="margin:0">Interviewers, translators, and data helpers. If you speak Spanish, Kiswahili, or Nepali, we especially want to hear from you.</p></div>
+      <div class="card" id="partner"><h3 style="margin-top:0">Partner</h3><p class="muted" style="margin:0">Schools, clinics, churches, local leaders, and other organizations that know a community and want to see its water improve.</p></div>
+      <div class="card"><h3 style="margin-top:0">Give</h3><p class="muted" style="margin:0">Support field teams and the projects communities choose. Tell us how you would like to help and we will follow up.</p></div>
+    </div>
+
+    <div class="card article">
+      <h2 style="margin-top:0">Tell us how you want to help</h2>
+      <form class="form" id="contactForm">
+        <label for="cName">Your name</label>
+        <input id="cName" required autocomplete="name">
+        <label for="cEmail">Email</label>
+        <input id="cEmail" type="email" required autocomplete="email">
+        <label for="cType">I want to</label>
+        <select id="cType">
+          <option>Volunteer on a field team</option>
+          <option>Partner with GWC</option>
+          <option>Suggest a community</option>
+          <option>Give</option>
+          <option>Something else</option>
+        </select>
+        <label for="cLang">Languages you speak (optional)</label>
+        <input id="cLang" placeholder="For example: English, Kiswahili">
+        <label for="cMsg">Message</label>
+        <textarea id="cMsg" required></textarea>
+        <div class="hint">This opens your email app with the message filled in. Nothing is stored on this site.</div>
+        <div style="margin-top:18px"><button class="btn btn-brand" type="submit">Send</button></div>
+        <div class="form-msg" id="cMsgOut" role="status"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="signup" style="padding-top:0">
+  <div class="wrap">
+    <div class="signup">
+      <h2>Follow the work</h2>
+      <p>Get results and field stories by email as each community assessment is finished.</p>
+      <form data-signup>
+        <label for="suEmail" class="skip">Email address</label>
+        <input type="email" id="suEmail" name="email" placeholder="you@example.com" required autocomplete="email">
+        <button class="btn btn-light" type="submit">Sign up</button>
+      </form>
+      <div class="form-msg" role="status"></div>
+      <p class="fine">Free. No spam. Leave any time.</p>
+    </div>
+  </div>
+</section>
+</main>
+<script src="data/config.js"></script>
+<script src="data/sample-assessments.js"></script>
+<script src="data/assessments.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function(){
+const G = window.GWC, $ = id => document.getElementById(id);
+$('contactForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!G.C.contact_email){ $('cMsgOut').textContent = 'The contact address is not set up yet. Please check back soon.'; return; }
+  const subject = $('cType').value + ': ' + $('cName').value;
+  const body = 'Name: ' + $('cName').value + '\nEmail: ' + $('cEmail').value + '\nI want to: ' + $('cType').value +
+    ($('cLang').value ? '\nLanguages: ' + $('cLang').value : '') + '\n\n' + $('cMsg').value;
+  location.href = 'mailto:' + G.C.contact_email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  $('cMsgOut').textContent = 'Your email app should open now. Press send there to finish.';
+});
+})();
+</script>
+</body>
+</html>

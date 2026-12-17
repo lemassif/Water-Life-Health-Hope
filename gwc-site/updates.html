@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Rick Sebastian">
+<meta name="description" content="Field updates and stories from GWC community water assessments.">
+<meta name="theme-color" content="#0b4f6c">
+<title>Updates | GWC</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="updates">
+<main id="main">
+<section class="page-head"><div class="wrap">
+  <h1>Field updates</h1>
+  <p>News from the teams, changes to the assessment, and what we are learning.</p>
+</div></section>
+<section class="section" style="padding-top:20px">
+  <div class="wrap">
+    <div class="filters article" id="tags" role="group" aria-label="Topic" style="margin-bottom:0"></div>
+    <div class="article" id="list"></div>
+  </div>
+</section>
+</main>
+<script src="data/config.js"></script>
+<script src="data/sample-assessments.js"></script>
+<script src="data/assessments.js"></script>
+<script src="data/updates.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function(){
+const G = window.GWC, ups = (window.GWC_UPDATES || []).slice().sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+const tags = [...new Set(ups.map(u => u.tag).filter(Boolean))].sort();
+let tag = '';
+const tagsEl = document.getElementById('tags');
+function drawTags(){
+  tagsEl.innerHTML = ['', ...tags].map(t => '<button class="chip" type="button" data-t="' + G.esc(t) + '" aria-pressed="' + (t === tag) + '">' + (t ? G.esc(t) : 'All') + '</button>').join('');
+}
+tagsEl.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tag = b.dataset.t; drawTags(); draw(); };
+function draw(){
+  document.getElementById('list').innerHTML = ups.filter(u => !tag || u.tag === tag).map(u =>
+    '<article class="article-item" id="' + G.slug(u.title) + '"><span class="tag">' + G.esc(u.tag || 'Update') + '</span> <span class="date">' + G.fmtDate(u.date) + '</span>' +
+    '<h2>' + G.esc(u.title) + '</h2>' + String(u.body || u.summary || '').split(/\n\s*\n/).map(p => '<p>' + G.esc(p) + '</p>').join('') + '</article>'
+  ).join('') || '<p class="muted">No updates yet.</p>';
+}
+drawTags(); draw();
+if (location.hash){ const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>

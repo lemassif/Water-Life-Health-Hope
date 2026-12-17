@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Rick Sebastian">
+<meta name="description" content="About GWC: how we work with communities on safe water, and answers to common questions.">
+<meta name="theme-color" content="#0b4f6c">
+<title>About | GWC</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="about">
+<main id="main">
+<section class="page-head"><div class="wrap">
+  <h1 id="aboutTitle">About GWC</h1>
+  <p id="mission"></p>
+</div></section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="center"><h2>What we ask, and why</h2><p>The household assessment covers 14 topics. Each one answers a question a water project has to get right.</p></div>
+    <div class="grid g3">
+      <div class="card"><h3 style="margin-top:0">Water sources</h3><p class="muted" style="margin:0">Where drinking water comes from, how far away it is, how reliable it is, and what changes in the dry season.</p></div>
+      <div class="card"><h3 style="margin-top:0">Time and who carries it</h3><p class="muted" style="margin:0">How long each trip takes and who makes it, adult or child.</p></div>
+      <div class="card"><h3 style="margin-top:0">Storage and treatment</h3><p class="muted" style="margin:0">How families store, clean, and test their water. Clean water can be contaminated in a dirty container.</p></div>
+      <div class="card"><h3 style="margin-top:0">Toilets and handwashing</h3><p class="muted" style="margin:0">What kind of toilet the household uses, how close it is to the well, and whether there is soap and water.</p></div>
+      <div class="card"><h3 style="margin-top:0">Cost</h3><p class="muted" style="margin:0">Whether families buy water, what it costs in local money and in US dollars, and what they do when they cannot pay.</p></div>
+      <div class="card"><h3 style="margin-top:0">Health</h3><p class="muted" style="margin:0">Diarrhea, typhoid, cholera, and skin disease in the past year, and the school and work days lost to them.</p></div>
+      <div class="card"><h3 style="margin-top:0">Access for a project</h3><p class="muted" style="margin:0">Roads in the rainy season, truck access, power, storage tanks, and local drillers.</p></div>
+      <div class="card"><h3 style="margin-top:0">Women, girls, and children</h3><p class="muted" style="margin:0">Children who miss school to collect water, and whether women and girls have privacy during their period.</p></div>
+      <div class="card"><h3 style="margin-top:0">Priorities</h3><p class="muted" style="margin:0">The community's biggest need, what has been tried, and what people can give: time, labor, or a small fee.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section band" id="privacy">
+  <div class="wrap article">
+    <h2>How we protect families</h2>
+    <p>No one is interviewed without agreeing first, and anyone can stop at any time.</p>
+    <p>This website shows totals only. Names, phone numbers, email addresses, and GPS locations collected in the field are never published here. A community with fewer than <span id="minHH">5</span> interviewed households counts in the totals but is not listed on its own.</p>
+    <p>Answers are saved in English whatever language the interview used, so results from different countries can be compared fairly.</p>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="center"><h2>Questions</h2></div>
+    <div class="faq" id="faqAll"></div>
+  </div>
+</section>
+</main>
+<script src="data/config.js"></script>
+<script src="data/sample-assessments.js"></script>
+<script src="data/assessments.js"></script>
+<script src="data/faq.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function(){
+const G = window.GWC;
+document.getElementById('aboutTitle').textContent = 'About ' + (G.C.full_name || 'GWC');
+document.getElementById('mission').textContent = G.C.mission || '';
+document.getElementById('minHH').textContent = G.C.min_households_to_show || 5;
+document.getElementById('faqAll').innerHTML = (window.GWC_FAQ || []).map(f =>
+  '<details><summary>' + G.esc(f.q) + '</summary><div class="a">' + f.a + '</div></details>').join('');
+})();
+</script>
+</body>
+</html>

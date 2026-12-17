@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Rick Sebastian">
+<meta name="description" content="What families told GWC about their water, sanitation, and health, by country and community.">
+<meta name="theme-color" content="#0b4f6c">
+<title>Findings | GWC</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="findings">
+<main id="main">
+<section class="page-head"><div class="wrap">
+  <h1>What families told us</h1>
+  <p>Results from every household assessment, added up. Pick a country or community to narrow the view.</p>
+</div></section>
+
+<section class="section" style="padding-top:28px">
+  <div class="wrap">
+    <div class="filters" role="group" aria-label="Filter results">
+      <label class="skip" for="fCountry">Country</label>
+      <select id="fCountry"><option value="">All countries</option></select>
+      <label class="skip" for="fComm">Community</label>
+      <select id="fComm"><option value="">All communities</option></select>
+      <button class="chip" id="loadBtn" type="button">Load a field app export</button>
+      <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+    </div>
+    <div id="loadNote" class="notice hidden" style="margin-bottom:18px"></div>
+    <div id="suppressed" class="notice hidden" style="margin-bottom:18px"></div>
+
+    <div class="grid g4" id="tiles" style="margin-bottom:18px"></div>
+    <div class="grid g2" id="charts"></div>
+  </div>
+</section>
+<div class="tip" id="tip" role="tooltip"></div>
+</main>
+<script src="data/config.js"></script>
+<script src="data/sample-assessments.js"></script>
+<script src="data/assessments.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function(){
+const G = window.GWC, MIN = G.C.min_households_to_show || 5;
+let all = G.records();
+const $ = id => document.getElementById(id);
+const fC = $('fCountry'), fM = $('fComm');
+
+/* ---- Chart definitions. Each returns rows of {label, k} out of n households. ---- */
+function dist(recs, get, base, order){
+  const pool = recs.filter(r => !base || base(r.data)), cnt = {};
+  pool.forEach(r => { [].concat(get(r.data) || []).forEach(v => { cnt[v] = (cnt[v] || 0) + 1; }); });
+  let rows = Object.entries(cnt).map(([label,k]) => ({label, k}));
+  rows = order ? order.filter(o => cnt[o]).map(o => ({label:o, k:cnt[o]})) : rows.sort((a,b) => b.k - a.k);
+  return {rows, n: pool.length};
+}
+const TOILET_GROUP = d => {
+  const l = d.latrine; if (!l) return null;
+  if (l.startsWith('Flush')) return 'Flush or pour-flush';
+  if (l === 'Ventilated pit latrine (VIP)' || l === 'Pit latrine with slab' || l === 'Composting toilet') return 'Pit latrine with slab, VIP, or composting';
+  if (l === 'Pit latrine without slab (open pit)' || l === 'Bucket') return 'Open pit or bucket';
+  if (l === 'No toilet (bush or field)') return 'No toilet';
+  return 'Other';
+};
+const HANDWASH = d => {
+  if (!d.handwash_place || d.handwash_place === 'Not allowed to see') return null;
+  if (d.handwash_place === 'No handwashing place') return 'No handwashing place';
+  if (d.handwash_water === 'Water present' && d.handwash_soap === 'Soap or detergent') return 'Soap and water';
+  if (d.handwash_water === 'Water present') return 'Water, no soap';
+  return 'No water there';
+};
+const CHARTS = [
+  {t:'Main drinking water source', q:'Where does your drinking water come from? First answer only.',
+   f: r => dist(r, d => G.mainSrc(d), d => !!G.mainSrc(d))},
+  {t:'Ran short of drinking water', q:'In the last month, was there any time your household did not have enough drinking water?',
+   f: r => dist(r, d => d.water_sufficient, d => !!d.water_sufficient, ['Yes, at least once','No, always enough',"Don't know"])},
+  {t:'Who carries the water', q:'Households whose water source is away from home.',
+   f: r => dist(r, d => d.collector, d => !!d.collector, ['Adult woman','Adult man','Girl under 15','Boy under 15'])},
+  {t:'Treating water before drinking', q:'How often do you do something to your drinking water to make it safer?',
+   f: r => dist(r, d => d.treat_freq, d => !!d.treat_freq, ['Always','Sometimes','Rarely','Never'])},
+  {t:'Toilets', q:'What kind of toilet does your household use?',
+   f: r => dist(r, TOILET_GROUP, d => !!TOILET_GROUP(d), ['Flush or pour-flush','Pit latrine with slab, VIP, or composting','Open pit or bucket','No toilet','Other'])},
+  {t:'Handwashing', q:'What the interviewer saw at the place people wash their hands.',
+   f: r => dist(r, HANDWASH, d => !!HANDWASH(d), ['Soap and water','Water, no soap','No water there','No handwashing place'])},
+  {t:'Buying water', q:'Does your household buy water?',
+   f: r => dist(r, d => d.buys_water, d => !!d.buys_water, ['Yes','Only in the dry season','No'])},
+  {t:'Child diarrhea in the last 2 weeks', q:'Households with a child under 5.',
+   f: r => dist(r, d => d.child_diarrhea_2wk, d => !!d.child_diarrhea_2wk, ['Yes','No',"Don't know"])},
+  {t:'Families who blame their water for illness', q:'Do you think your drinking water caused these illnesses?',
+   f: r => dist(r, d => d.caused_by_water, d => !!d.caused_by_water, ['Yes','Unsure','No'])},
+  {t:'What families would give to a water project', q:'Select all that apply, so shares add up to more than 100%.',
+   f: r => dist(r, d => d.willing_contribute, d => Array.isArray(d.willing_contribute) && d.willing_contribute.length, ['Time','Labor','A small fee','No'])}
+];
+
+function tile(value, label){ return '<div class="card"><div class="big"><b>' + value + '</b></div><div class="muted" style="margin-top:6px;font-size:15px">' + label + '</div></div>'; }
+
+function render(){
+  const country = fC.value, comm = fM.value;
+  let recs = all.filter(r => !country || (r.data.country || '') === country);
+  const comms = G.byCommunity(recs);
+  const shown = comms.filter(c => c.households >= MIN);
+  const keep = fM.value;
+  fM.innerHTML = '<option value="">All communities</option>' + shown.map(c => '<option>' + G.esc(c.name) + '</option>').join('');
+  if (shown.some(c => c.name === keep)) fM.value = keep;
+  if (fM.value) recs = recs.filter(r => (r.data.community_name || '').trim() === fM.value);
+  const hidden = comms.length - shown.length;
+  $('suppressed').classList.toggle('hidden', !hidden || !!fM.value);
+  $('suppressed').textContent = hidden ? hidden + (hidden === 1 ? ' community has' : ' communities have') + ' fewer than ' + MIN + ' households. They count in the totals but are not listed on their own, to protect privacy.' : '';
+
+  const s = G.summary(recs);
+  const short = G.share(recs, d => d.water_sufficient === 'Yes, at least once', d => !!d.water_sufficient).pct;
+  const walk = G.median(recs.map(r => G.num(r.data.collection_minutes)));
+  $('tiles').innerHTML =
+    tile(s.households.toLocaleString('en-US'), 'Households interviewed') +
+    tile(s.people.toLocaleString('en-US'), 'People in those homes') +
+    tile(short == null ? 'n/a' : short + '%', 'Ran short of drinking water last month') +
+    tile(walk == null ? 'n/a' : Math.round(walk) + ' min', 'Typical trip to get water, there and back');
+
+  $('charts').innerHTML = CHARTS.map((c, i) => {
+    const {rows, n} = c.f(recs);
+    if (!n) return '<div class="card chart-card"><h3>' + c.t + '</h3><p class="q">' + c.q + '</p><p class="muted">No answers yet.</p></div>';
+    const max = Math.max(...rows.map(r => r.k / n));
+    const bars = rows.map(r => {
+      const p = Math.round(r.k / n * 100);
+      return '<div class="bar-row" tabindex="0" data-tip="' + G.esc(r.label + ': ' + r.k + ' of ' + n + ' households (' + p + '%)') + '">' +
+        '<span class="lbl">' + G.esc(r.label) + '</span>' +
+        '<span class="bar-track"><span class="bar-fill" style="display:block;width:' + (r.k / n / max * 100) + '%"></span></span>' +
+        '<span class="val">' + p + '%</span></div>';
+    }).join('');
+    const table = '<table class="data hidden" id="tbl' + i + '"><thead><tr><th>Answer</th><th class="n">Households</th><th class="n">Share</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td>' + G.esc(r.label) + '</td><td class="n">' + r.k + '</td><td class="n">' + Math.round(r.k / n * 100) + '%</td></tr>').join('') + '</tbody></table>';
+    return '<div class="card chart-card"><h3>' + c.t + '</h3><p class="q">' + c.q + '</p><div class="bars">' + bars + '</div>' + table +
+      '<div class="n-note">Based on ' + n + ' households that answered.</div>' +
+      '<button class="linkbtn" type="button" data-tbl="tbl' + i + '">Show as table</button></div>';
+  }).join('');
+}
+
+/* Table toggles and tooltips */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tbl]'); if (!b) return;
+  const t = $(b.dataset.tbl), bars = t.previousElementSibling, open = t.classList.toggle('hidden');
+  bars.classList.toggle('hidden', !open);
+  b.textContent = open ? 'Show as table' : 'Show as chart';
+});
+const tip = $('tip');
+function showTip(el, x, y){ tip.textContent = el.dataset.tip; tip.style.display = 'block';
+  tip.style.left = Math.min(x + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (y + 14) + 'px'; }
+document.addEventListener('mousemove', e => { const r = e.target.closest('.bar-row'); r ? showTip(r, e.clientX, e.clientY) : tip.style.display = 'none'; });
+document.addEventListener('focusin', e => { const r = e.target.closest('.bar-row'); if (r){ const b = r.getBoundingClientRect(); showTip(r, b.left + b.width / 2, b.bottom); } });
+document.addEventListener('focusout', () => tip.style.display = 'none');
+
+/* Country list */
+function fillCountries(){
+  const keep = fC.value;
+  fC.innerHTML = '<option value="">All countries</option>' + G.summary(all).countryList.map(c => '<option>' + G.esc(c) + '</option>').join('');
+  fC.value = keep;
+}
+fillCountries();
+const qp = new URLSearchParams(location.search);
+if (qp.get('country')) fC.value = qp.get('country');
+fC.onchange = () => { fM.value = ''; render(); };
+fM.onchange = render;
+
+/* Load an export from the field app. It stays in this browser and is never uploaded. */
+$('loadBtn').onclick = () => $('fileIn').click();
+$('fileIn').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  const note = $('loadNote');
+  try {
+    const data = JSON.parse(await file.text());
+    const list = G.clean(Array.isArray(data) ? data : (data.records || []));
+    if (!list.length) throw new Error('none');
+    all = list; fC.value = ''; fM.value = ''; fillCountries(); render();
+    note.textContent = 'Showing ' + list.length + ' households from ' + file.name + '. The file stays on this device and is not uploaded. Reload the page to go back.';
+  } catch (err) {
+    note.textContent = 'That file could not be read. Use the JSON export from the field app (Settings, Export JSON). Only finished interviews with consent are counted.';
+  }
+  note.classList.remove('hidden');
+};
+
+render();
+if (qp.get('community')){ const opt = [...fM.options].find(o => o.value === qp.get('community')); if (opt){ fM.value = opt.value; render(); } }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Rick Sebastian">
+<meta name="description" content="Every community GWC has assessed, with a short summary of what households reported.">
+<meta name="theme-color" content="#0b4f6c">
+<title>Communities | GWC</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="communities">
+<main id="main">
+<section class="page-head"><div class="wrap">
+  <h1>Communities</h1>
+  <p>Every community where we have interviewed households, with what families reported most often.</p>
+</div></section>
+
+<section class="section" style="padding-top:28px">
+  <div class="wrap">
+    <div class="filters">
+      <label class="skip" for="q">Search communities</label>
+      <input id="q" type="search" placeholder="Search by community or country">
+      <div id="chips" role="group" aria-label="Country" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    </div>
+    <p class="count-note" id="count" role="status"></p>
+    <div class="grid g3" id="list"></div>
+  </div>
+</section>
+</main>
+<script src="data/config.js"></script>
+<script src="data/sample-assessments.js"></script>
+<script src="data/assessments.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(function(){
+const G = window.GWC, MIN = G.C.min_households_to_show || 5;
+const comms = G.byCommunity(G.records());
+const shown = comms.filter(c => c.households >= MIN), hidden = comms.length - shown.length;
+const countries = [...new Set(shown.map(c => c.country).filter(Boolean))].sort();
+let country = '';
+const chips = document.getElementById('chips');
+function drawChips(){
+  chips.innerHTML = ['', ...countries].map(c => '<button class="chip" type="button" data-c="' + G.esc(c) + '" aria-pressed="' + (c === country) + '">' + (c ? G.esc(c) : 'All') + '</button>').join('');
+}
+chips.onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; country = b.dataset.c; drawChips(); draw(); };
+const pct = v => v == null ? 'n/a' : v + '%';
+function card(c){
+  return '<article class="card comm"><span class="tag">' + G.esc(c.country || 'Country not recorded') + '</span>' +
+    '<h3>' + G.esc(c.name) + '</h3><div class="meta">' + c.households + ' households, ' + c.people.toLocaleString('en-US') + ' people' +
+    (c.lastDate ? '. Last visit ' + G.fmtDate(c.lastDate) : '') + '</div>' +
+    '<div class="kv">' +
+      '<span>Most common source</span><span>' + G.esc(c.topSource || 'n/a') + '</span>' +
+      '<span>Ran short of water last month</span><span>' + pct(c.shortWater) + '</span>' +
+      '<span>Main source is an improved type</span><span>' + pct(c.improved) + '</span>' +
+      '<span>Treat water at least sometimes</span><span>' + pct(c.treats) + '</span>' +
+      '<span>Open pit, bucket, or no toilet</span><span>' + pct(c.noToilet) + '</span>' +
+      '<span>Typical water trip</span><span>' + (c.walk == null ? 'n/a' : Math.round(c.walk) + ' min') + '</span>' +
+    '</div><a class="more" href="findings.html?country=' + encodeURIComponent(c.country) + '&community=' + encodeURIComponent(c.name) + '">See full findings</a></article>';
+}
+function draw(){
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const list = shown.filter(c => (!country || c.country === country) && (!q || (c.name + ' ' + c.country).toLowerCase().includes(q)));
+  document.getElementById('list').innerHTML = list.map(card).join('') || '<p class="muted">No communities match.</p>';
+  document.getElementById('count').textContent = 'Showing ' + list.length + ' of ' + shown.length + ' communities.' +
+    (hidden ? ' ' + hidden + ' more with fewer than ' + MIN + ' households count in totals but are not listed, to protect privacy.' : '');
+}
+document.getElementById('q').oninput = draw;
+drawChips(); draw();
+})();
+</script>
+</body>
+</html>
